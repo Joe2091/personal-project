@@ -1,6 +1,11 @@
 @CleanTemplate_HostAddress = http://localhost:5077
 
-GET {{CleanTemplate_HostAddress}}/weatherforecast/
+### Three-day forecast for Dublin
+GET {{CleanTemplate_HostAddress}}/weatherforecast?latitude=53.35&longitude=-6.26&days=3
+Accept: application/json
+
+### Invalid latitude: returns 400 without calling the public API
+GET {{CleanTemplate_HostAddress}}/weatherforecast?latitude=123&longitude=-6.26
 Accept: application/json
 
 ###
