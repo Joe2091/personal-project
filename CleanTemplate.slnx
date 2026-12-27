@@ -5,5 +5,7 @@
     <Project Path="CleanTemplate.Infrastructure/CleanTemplate.DataAccess.csproj" Id="3f083e91-977b-487a-ac8f-9be50a36d755" />
     <Project Path="CleanTemplate/CleanTemplateAPI.csproj" />
   </Folder>
-  <Folder Name="/tests/" />
+  <Folder Name="/tests/">
+    <Project Path="tests/CleanTemplate.Tests/CleanTemplate.Tests.csproj" />
+  </Folder>
 </Solution>
