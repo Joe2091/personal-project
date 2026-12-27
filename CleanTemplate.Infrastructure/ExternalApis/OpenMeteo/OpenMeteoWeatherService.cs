@@ -1,3 +1,4 @@
+using System.Net;
 using CleanTemplate.Application.DTOs;
 using CleanTemplate.Application.Exceptions;
 using CleanTemplate.Application.Interfaces;
@@ -27,6 +28,12 @@ internal sealed class OpenMeteoWeatherService(IOpenMeteoApi api) : IWeatherForec
         {
             // Our own caller hung up. That is not a provider failure, so report it as a cancellation.
             throw new OperationCanceledException(cancellationToken);
+        }
+        catch (ApiException ex) when (ex.StatusCode == HttpStatusCode.TooManyRequests)
+        {
+            // Open-Meteo limits free use per IP address, per day.
+            throw new ExternalServiceException(
+                ExternalServiceFailure.Unavailable, "The weather provider's request limit has been reached.", ex);
         }
         catch (ApiException ex)
         {

@@ -71,14 +71,20 @@ public static class DependencyInjection
                 // 3b. Retry: try again after failures that are likely to be temporary. The
                 // Http* options already know which ones: network errors, attempt timeouts,
                 // HTTP 5xx, 408 and 429. Other 4xx responses are not retried, because
-                // sending the same bad request again cannot help. A Retry-After header from
-                // the provider is respected.
+                // sending the same bad request again cannot help.
+                //
+                // A Retry-After header from the provider sets the wait. If it asks for longer than
+                // our total timeout (a used-up daily quota can mean hours), ShouldHandle skips the
+                // retry, so the caller hears straight away instead of waiting for nothing.
                 //
                 // This client only sends GETs, which are safe to repeat. Before adding a
                 // POST, call DisableForUnsafeHttpMethods() on these options, or a retry
                 // could create something twice.
                 .AddRetry(new HttpRetryStrategyOptions
                 {
+                    ShouldHandle = args => ValueTask.FromResult(
+                        HttpClientResiliencePredicates.IsTransient(args.Outcome)
+                        && RetryAfter(args.Outcome.Result) < options.TotalTimeout),
                     MaxRetryAttempts = options.MaxRetryAttempts,
                     Delay = options.RetryBaseDelay,
                     // 0.5s, 1s, 2s... gives a struggling server more room each time.
@@ -114,4 +120,12 @@ public static class DependencyInjection
 
         return services;
     }
+
+    // The header holds either a number of seconds or a date.
+    private static TimeSpan RetryAfter(HttpResponseMessage? response) => response?.Headers.RetryAfter switch
+    {
+        { Delta: { } delta } => delta,
+        { Date: { } date } => date - DateTimeOffset.UtcNow,
+        _ => TimeSpan.Zero
+    };
 }

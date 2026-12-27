@@ -5,7 +5,7 @@ public enum ExternalServiceFailure
     /// <summary>The provider answered, but with an error or an unreadable body.</summary>
     BadResponse,
 
-    /// <summary>We could not reach the provider, or the circuit breaker is open.</summary>
+    /// <summary>We could not reach the provider, it is rate limiting us, or the circuit breaker is open.</summary>
     Unavailable,
 
     /// <summary>The provider was too slow.</summary>

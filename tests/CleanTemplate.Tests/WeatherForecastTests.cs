@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using CleanTemplate.Application.DTOs;
 using Microsoft.AspNetCore.Mvc;
@@ -110,6 +111,22 @@ public class WeatherForecastTests
         await using var app = new WeatherApiFactory((_, _) => Fail(upstream));
 
         await AssertProblem(app, HttpStatusCode.BadGateway);
+        Assert.Equal(expectedCalls, app.Provider.Calls);
+    }
+
+    [Theory]
+    [InlineData(3600, 1)] // longer than the total timeout, so waiting is pointless
+    [InlineData(0, 4)] // short enough to wait for
+    public async Task Rate_limiting_becomes_503_and_long_waits_are_not_attempted(int retryAfterSeconds, int expectedCalls)
+    {
+        await using var app = new WeatherApiFactory(async (_, _) =>
+        {
+            var response = await Fail(HttpStatusCode.TooManyRequests);
+            response.Headers.RetryAfter = new RetryConditionHeaderValue(TimeSpan.FromSeconds(retryAfterSeconds));
+            return response;
+        }, ("TotalTimeout", "00:00:03"));
+
+        await AssertProblem(app, HttpStatusCode.ServiceUnavailable);
         Assert.Equal(expectedCalls, app.Provider.Calls);
     }
 
