@@ -35,7 +35,8 @@ The code comments explain the setup. This order follows one request:
 
 | What happens | What Polly does | What the caller gets |
 | --- | --- | --- |
-| 5xx, 408 or 429 | Retries up to 3 times, waiting longer each time | 502 if it never recovers |
+| 5xx or 408 | Retries up to 3 times, waiting longer each time | 502 if it never recovers |
+| 429 (request limit reached) | Retries, unless told to wait longer than the total timeout | 503 |
 | Another 4xx, or an unreadable body | Nothing, as a retry would not help | 502 |
 | Cannot connect | Retries | 503 if it never recovers |
 | Too slow | Cuts the attempt off at 4 seconds and retries, 15 seconds in total | 504 |
